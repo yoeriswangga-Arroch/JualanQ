@@ -193,7 +193,7 @@ const baca=()=>{try{const r=JSON.parse(localStorage.getItem(KEY)),d=norm(r);if(d
 const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(!rusak){rusak=true;toast('Penyimpanan HP penuh atau diblokir. Data belum tersimpan.')}}};
 baca();
 /* ---------- lisensi: coba 1 hari, aktif dengan link dari penjual ---------- */
-const LK='jualanq-lisensi',PUB={"kty":"EC","crv":"P-256","x":"yGn73TjsdXDmXWJhFcWUp_CkxE9w9HIaSKv9vWx9NSg","y":"hmrLAF3_A4sz652fjN1N9ObAWXTeflwifqjEHrhpzp4"},COBA=864e5,NO_PENJUAL='';
+const LK='jualanq-lisensi',PUB={"kty":"EC","crv":"P-256","x":"yGn73TjsdXDmXWJhFcWUp_CkxE9w9HIaSKv9vWx9NSg","y":"hmrLAF3_A4sz652fjN1N9ObAWXTeflwifqjEHrhpzp4"},COBA=864e5,NO_PENJUAL='6282323558568';
 let L=null;try{L=JSON.parse(localStorage.getItem(LK))}catch{}
 const simpanL=()=>{try{localStorage.setItem(LK,JSON.stringify(L))}catch{}};
 if(!L||!/^[A-HJ-NP-Z2-9]{8}$/.test(L.id)||!(L.mulai>0)){L={id:Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join(''),mulai:Date.now(),aktif:''};simpanL()}
