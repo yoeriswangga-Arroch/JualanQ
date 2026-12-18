@@ -192,6 +192,19 @@ let S=kosong(),rusak=false;
 const baca=()=>{try{const r=JSON.parse(localStorage.getItem(KEY)),d=norm(r);if(d){S=d;if(r.v!==2)localStorage.setItem(KEY,JSON.stringify(S))}}catch{}};
 const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(!rusak){rusak=true;toast('Penyimpanan HP penuh atau diblokir. Data belum tersimpan.')}}};
 baca();
+/* ---------- lisensi: coba 1 hari, aktif dengan link dari penjual ---------- */
+const LK='jualanq-lisensi',PUB={"kty":"EC","crv":"P-256","x":"yGn73TjsdXDmXWJhFcWUp_CkxE9w9HIaSKv9vWx9NSg","y":"hmrLAF3_A4sz652fjN1N9ObAWXTeflwifqjEHrhpzp4"},COBA=864e5,NO_PENJUAL='';
+let L=null;try{L=JSON.parse(localStorage.getItem(LK))}catch{}
+const simpanL=()=>{try{localStorage.setItem(LK,JSON.stringify(L))}catch{}};
+if(!L||!/^[A-HJ-NP-Z2-9]{8}$/.test(L.id)||!(L.mulai>0)){L={id:Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join(''),mulai:Date.now(),aktif:''};simpanL()}
+let resmi=false,kunci=null;
+const kodeHP=()=>'JQ-'+L.id.slice(0,4)+'-'+L.id.slice(4);
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))};
+const cek=async sig=>{try{kunci=kunci||await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},kunci,b64(sig),new TextEncoder().encode('JQ1|'+L.id))}catch{return false}};
+const sisaCoba=()=>Date.now()<L.mulai-36e5?0:Math.max(0,L.mulai+COBA-Date.now());
+const bolehJual=()=>resmi||sisaCoba()>0;
+const jamCoba=()=>{const m=Math.ceil(sisaCoba()/6e4);return m>=60?Math.ceil(m/60)+' jam':m+' menit'};
+const waBeli=()=>`https://wa.me/${NO_PENJUAL}?text=${encodeURIComponent('Halo, saya mau beli JualanQ.\nKode HP saya: '+kodeHP())}`;
 let tab='jual',kat='',cari='',rentang='hari',tT,tgt=null,E=null;
 const fit=()=>U[S.usaha].f;
 const P=id=>S.produk.find(p=>p.id===id);
@@ -241,7 +254,8 @@ const V={
   const j=jatuh(),ut=sah().filter(t=>!lunas(t)).length;
   if(kat&&!k.includes(kat))kat='';
   const mk=sah().flatMap(t=>t.bayar).filter(x=>hari(x.ts)===hari()),nt=sah().filter(t=>hari(t.ts)===hari()).length;
-  return`<div class="jual"><div><button class="promo" data-a="tab" data-v="laporan"><span><span style="font-weight:600">Uang masuk hari ini</span><strong class="num">${rp(mk.reduce((a,x)=>a+x.n,0))}</strong><small style="color:#1a1a1a">${nt} transaksi · lihat laporan</small></span>${trio(U[S.usaha].hero)}</button>${S.contoh?`<div class="info row"><span class="sp">Nama dan harga di bawah masih contoh.</span><button class="g" data-a="tab" data-v="produk" style="background:var(--card)">Ganti</button></div>`:''}
+  const lis=resmi?'':sisaCoba()>0?`<div class="info row"><span class="sp">Masa coba gratis, sisa ${jamCoba()}</span><button class="g" data-a="lisensi" style="background:var(--card)">Beli</button></div>`:`<div class="info row" style="background:var(--tint)"><span class="sp habis">Masa coba sudah habis. Aktifkan untuk mencatat penjualan baru.</span><button class="b" data-a="lisensi" style="min-height:44px;font-size:16px">Aktifkan</button></div>`;
+  return`<div class="jual"><div>${lis}<button class="promo" data-a="tab" data-v="laporan"><span><span style="font-weight:600">Uang masuk hari ini</span><strong class="num">${rp(mk.reduce((a,x)=>a+x.n,0))}</strong><small style="color:#1a1a1a">${nt} transaksi · lihat laporan</small></span>${trio(U[S.usaha].hero)}</button>${S.contoh?`<div class="info row"><span class="sp">Nama dan harga di bawah masih contoh.</span><button class="g" data-a="tab" data-v="produk" style="background:var(--card)">Ganti</button></div>`:''}
   ${belum?`<div class="info row"><span class="sp">Sudah bikin berapa hari ini?</span><button class="g" data-a="pagi" style="background:var(--card)">Catat</button></div>`:''}
   ${j||ut?`<div class="info row"><span class="sp">${[j&&j+' pesanan harus diambil hari ini',ut&&ut+' belum lunas'].filter(Boolean).join(' · ')}</span><button class="g" data-a="tab" data-v="pesanan" style="background:var(--card)">Lihat</button></div>`:''}
   ${f.barcode||S.produk.length>14?`<div class="row" style="margin-bottom:10px"><input id="cari" type="search" placeholder="Cari nama${f.barcode?' atau scan barcode':''}" aria-label="Cari produk" autocomplete="off" value="${esc(cari)}">${!framed&&f.barcode&&'BarcodeDetector'in window?'<button class="g" data-a="kamera" style="flex:none">Kamera</button>':''}</div>`:''}
@@ -272,6 +286,7 @@ const V={
  atur(){const g=U[S.usaha],sets=Object.entries(g.sets);return`<div class="dua"><form id="fA" class="card col"><h3>Usahamu</h3><label>Nama usaha<input id="aToko" maxlength="40" required value="${esc(S.toko)}"></label><label>Tulisan di bawah struk<input id="aKet" maxlength="80" value="${esc(S.ket)}" placeholder="Contoh: Terima kasih, pesan lagi ya"></label>
   ${g.f.paket?S.paket.map((k,i)=>`<label>Harga paket isi ${k.n}<input id="aPk${i}" class="uang" inputmode="numeric" value="${k.h?k.h.toLocaleString('id-ID'):''}" placeholder="0"></label>`).join('')+'<small>Berlaku untuk produk yang dicentang “Ikut harga paket”, boleh campur rasa. Isi 0 kalau tidak ada paket.</small>':''}<button class="b">Simpan</button></form>
   <div class="card col"><h3>Jenis usaha</h3><p class="s">Produk setiap jenis usaha disimpan terpisah, jadi bisa kembali kapan saja.</p><div class="duit">${Object.entries(U).map(([k,u])=>`<button class="${k===S.usaha?'b':''}" data-a="ganti" data-v="${k}" style="font-size:17px" ${k===S.usaha?'aria-pressed="true"':''}>${u.nama}</button>`).join('')}</div>${sets.length>1?`<h3 style="margin-top:8px">Ganti dengan contoh produk</h3><p class="s">Semua produk ${esc(g.nama)} sekarang akan diganti.</p><div class="duit">${sets.map(([k,s])=>`<button data-a="pakaiSet" data-v="${k}" data-yakin style="font-size:17px">${esc(s.nama)}</button>`).join('')}</div>`:''}</div>
+  <div class="card col"><h3>Lisensi</h3><div class="row"><span class="sp">${resmi?'Aktif selamanya':sisaCoba()>0?'Masa coba, sisa '+jamCoba():'<span class="habis">Masa coba sudah habis</span>'}</span></div><div class="row"><span class="sp s">Kode HP</span><b class="num" style="font-size:20px">${kodeHP()}</b></div>${resmi?'':'<button class="b" data-a="lisensi">Cara mengaktifkan</button>'}<small>Data cadangan tidak membawa status aktif. Kalau pindah HP, minta link aktivasi baru ke penjual.</small></div>
   <div class="card col"><h3>Cadangan data</h3><p class="s">Data hanya ada di HP ini. Simpan cadangan secara rutin supaya aman kalau HP hilang atau rusak.</p>${framed?'':'<button class="g" data-a="unduh">Simpan ke file</button>'}<button class="g" data-a="salin">Salin data cadangan</button><button class="g" data-a="pulih">Pulihkan dari cadangan</button><button class="g habis" data-a="reset" data-yakin>Hapus semua dan mulai baru</button></div></div>`}};
 const kartuPesanan=t=>`<div class="li" style="align-items:flex-start"><button class="sp" data-a="struk" data-v="${t.id}" style="text-align:left;padding:0;min-height:0;border-radius:0"><b>${esc(t.nama||'Pesanan '+t.no)}</b>${t.hp?` <small>${esc(t.hp)}</small>`:''}<br><small>${t.items.map(i=>qty(i)+' '+esc(i.nama)).join(', ')}${t.catatan?'<br>Catatan: '+esc(t.catatan):''}</small><br><small>${lunas(t)?'Lunas '+rp(t.total):dibayar(t)?`DP ${rp(dibayar(t))}, sisa <span class="habis">${rp(sisaB(t))}</span>`:`Belum bayar <span class="habis">${rp(t.total)}</span>`}</small></button><span class="col" style="gap:6px;flex:none">${!lunas(t)?`<button class="b" style="min-height:44px;font-size:16px;padding:4px 14px" data-a="lunasi" data-v="${t.id}">Bayar</button>`:''}${t.ambil&&!t.diambil?`<button class="g" style="font-size:15px;padding:4px 12px" data-a="ambil" data-v="${t.id}">Diambil</button>`:''}</span></div>`;
 function isiGrid(){const g=$('grid');if(!g)return;const q=cari.toLowerCase();
@@ -298,6 +313,12 @@ function lembarBayar(t){tgt=t||null;const total=t?sisaB(t):hitung(S.cart).total;
  <form id="fB" class="row"><input id="uang" class="uang" inputmode="numeric" placeholder="Jumlah lain" aria-label="Jumlah uang lain" autocomplete="off"><button class="g" style="flex:none">Terima</button></form><p id="kurang" class="habis" hidden></p>
  <h3>Tidak pakai tunai</h3><div class="duit"><button data-a="cara" data-v="QRIS">QRIS</button><button data-a="cara" data-v="Transfer">Transfer</button></div>
  ${t?'':`<button class="g w" data-a="pesan" style="min-height:60px;text-align:left;padding:8px 16px">Pesanan atau bayar nanti<br><small style="font-weight:500">Dengan nama pembeli, DP, dan tanggal ambil</small></button>`}`)}
+function lembarLisensi(){const s=sisaCoba();
+ buka(resmi?'JualanQ aktif':s>0?'Masa coba gratis':'Masa coba sudah habis',`${resmi?'<p>JualanQ di HP ini sudah aktif selamanya.</p>':`<p>${s>0?`Sisa masa coba <b>${jamCoba()}</b>. `:'Laporan, pesanan, dan semua data tetap bisa dibuka, tapi penjualan baru belum bisa dicatat. '}Beli sekali, pakai selamanya.</p><ol style="margin:0;padding-left:22px;display:grid;gap:6px"><li>Kirim Kode HP di bawah ke penjual JualanQ lewat WhatsApp.</li><li>Setelah membayar, kamu akan menerima link aktivasi.</li><li>Ketuk link itu di HP ini. JualanQ langsung aktif.</li></ol>`}<div class="card" style="text-align:center;padding:14px"><small>Kode HP</small><div class="total num" style="font-size:30px;margin-top:4px">${kodeHP()}</div></div>${resmi?'<button class="b w" data-a="tutup">Tutup</button>':`<a class="b w" style="text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="${waBeli()}">Kirim Kode HP lewat WhatsApp</a><button class="g w" data-a="salinKode">Salin Kode HP</button><form id="fL" class="col"><label>Sudah punya link atau kode aktivasi?<input id="lKode" autocomplete="off" placeholder="Tempel di sini"></label><p id="lS" class="habis" hidden></p><button class="g w">Aktifkan</button></form>`}`)}
+async function aktivasi(v,dariLink){const sig=String(v||'').trim().replace(/^.*aktif=/,'').replace(/[^A-Za-z0-9_-]/g,'');
+ if(sig&&await cek(sig)){L.aktif=sig;resmi=true;simpanL();render();buka('JualanQ aktif',`<div class="card besar">Terima kasih!<strong style="font-size:34px;margin-top:4px">Aktif selamanya</strong></div><p>Semua fitur bisa dipakai tanpa batas waktu di HP ini.</p><button class="b w" data-a="tutup">Lanjut jualan</button>`);return true}
+ if(dariLink)buka('Link aktivasi tidak cocok',`<p>Link ini dibuat untuk HP lain, atau tidak tersalin lengkap. Kirim Kode HP ini ke penjual JualanQ untuk mendapatkan link yang benar.</p><div class="card" style="text-align:center;padding:14px"><small>Kode HP</small><div class="total num" style="font-size:30px;margin-top:4px">${kodeHP()}</div></div><a class="b w" style="text-decoration:none;display:grid;place-items:center" target="_blank" rel="noopener" href="${waBeli()}">Kirim Kode HP lewat WhatsApp</a>`);
+ return false}
 function lembarPesan(){buka('Pesanan / bayar nanti',`<div class="row"><span class="sp">Total</span><span class="total num" style="font-size:32px">${rp(hitung(S.cart).total)}</span></div><form id="fPs" class="col"><label>Nama pembeli<input id="psNama" required maxlength="40" autocomplete="off"></label><label>No. HP <small>(opsional, untuk kirim struk lewat WhatsApp)</small><input id="psHp" type="tel" inputmode="tel" maxlength="20" autocomplete="off"></label><div><label>Diambil tanggal <small>(kosongkan kalau dibawa sekarang)</small><input id="psTgl" type="date" min="${hari()}"></label><div class="chips" style="padding:8px 0 0"><button type="button" data-a="tglPs" data-v="${hari()}">Hari ini</button><button type="button" data-a="tglPs" data-v="${besok()}">Besok</button><button type="button" data-a="tglPs" data-v="">Dibawa sekarang</button></div></div><label>Catatan pesanan <small>(opsional)</small><input id="psCat" maxlength="80" autocomplete="off" placeholder="Contoh: Untuk arisan, tulis nama di kotak"></label><div class="duit"><label>Uang muka (DP)<input id="psDp" class="uang" inputmode="numeric" autocomplete="off" placeholder="0"></label><label>Dibayar lewat<select id="psCara"><option>Tunai</option><option>QRIS</option><option>Transfer</option></select></label></div><p id="psS" class="habis" hidden></p><button class="b w">Simpan pesanan</button></form>`)}
 function buatTx(x){const h=hitung(S.cart);if(!h.n)return null;
  const t={id:uid(),no:S.tx.filter(t=>hari(t.ts)===hari()).length+1,ts:Date.now(),items:h.items.map(({pid,nama,n,harga,sub,cat,isi,tb})=>({pid,nama,n,harga,sub,cat,isi,tb})),pot:h.pot,total:h.total,bayar:[],nama:'',hp:'',ambil:'',catatan:'',diambil:false,batal:false,...x};
@@ -333,7 +354,7 @@ function lembarOpsi(p){buka(esc(p.nama),`<p class="s" style="margin-top:-8px">Pi
 function lembarTimbang(p){buka(esc(p.nama),`<p class="s" style="margin-top:-8px;font-size:17px">${rp(p.harga)} per kg</p><div class="duit">${[[.1,'1 ons'],[.25,'¼ kg'],[.5,'½ kg'],[1,'1 kg']].map(([n,l])=>pilihan(p.id+'|'+n,'timbang',l,Math.round(p.harga*n/100)*100)).join('')}</div><form id="fW" class="col" data-p="${p.id}"><div class="duit"><label>Berat (gram)<input id="wG" inputmode="numeric" autocomplete="off" placeholder="Contoh: 300"></label><label>Atau beli seharga<input id="wR" class="uang" inputmode="numeric" autocomplete="off" placeholder="Rp"></label></div><p id="wInfo" style="font-weight:700;min-height:22px"></p><button class="b w">Tambah</button></form>`)}
 
 /* ---------- aksi ---------- */
-function tambah(id){const p=P(id);if(!p)return;if(p.timbang)return lembarTimbang(p);if(p.opsi.length)return lembarOpsi(p);masuk(p,-1)}
+function tambah(id){if(!bolehJual())return lembarLisensi();const p=P(id);if(!p)return;if(p.timbang)return lembarTimbang(p);if(p.opsi.length)return lembarOpsi(p);masuk(p,-1)}
 function masuk(p,o){const s=sisa(p),isi=o>=0?p.opsi[o].i||1:1;if(s!==null&&s-pakai(p.id)-isi<0)toast(`Stok ${p.nama} tercatat habis`);
  const c=S.cart.find(c=>c.id===p.id&&(c.o??-1)===o&&!c.cat);c?c.n++:S.cart.push({lid:uid(),id:p.id,n:1,o,cat:''});simpan();isiGrid()}
 const timbangMasuk=(p,n)=>{if(!(n>0))return;n=Math.round(n*1000)/1000;S.cart.push({lid:uid(),id:p.id,n,o:-1,cat:''});simpan();isiGrid();tutup();toast(`${kg(n)} ${p.nama} ditambah`)};
@@ -347,7 +368,7 @@ const A={
  balik:()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);mulai()},
  kat:v=>{kat=v;render()},tambah,opsi:v=>{const[id,o]=v.split('|');tutup();masuk(P(id),+o)},timbang:v=>{const[id,n]=v.split('|');timbangMasuk(P(id),+n)},
  kurangP:id=>{const c=S.cart.findLast(c=>c.id===id);if(c)ubah(c.lid,-1)},kurang:v=>ubah(v,-1),lebih:v=>ubah(v,1),hapusL:v=>ubah(v,-1e9),
- lihat:lembarPesanan,bayar:()=>lembarBayar(),tutup,pesan:lembarPesan,tglPs:v=>{$('psTgl').value=v},
+ lihat:lembarPesanan,bayar:()=>bolehJual()?lembarBayar():lembarLisensi(),lisensi:()=>lembarLisensi(),tutup,pesan:()=>bolehJual()?lembarPesan():lembarLisensi(),tglPs:v=>{$('psTgl').value=v},
  kosong:()=>{const o=S.cart;S.cart=[];simpan();tutup();isiGrid();toast('Pesanan dikosongkan',()=>{S.cart=o;simpan();render()})},
  terima:v=>selesai('Tunai',+v),cara:v=>selesai(v,tgt?sisaB(tgt):hitung(S.cart).total),
  catat:v=>{const c=S.cart.find(c=>c.lid===v);buka('Catatan '+esc(P(c.id).nama),`<form id="fC" class="col" data-l="${v}"><div style="display:flex;flex-wrap:wrap;gap:8px">${U[S.usaha].catatan.map(x=>`<button type="button" class="g" data-a="chip" data-v="${x}">${x}</button>`).join('')}</div><input id="cat" maxlength="80" aria-label="Catatan" autocomplete="off" placeholder="Tulis catatan lain" value="${esc(c.cat)}"><button class="b w">Simpan</button></form>`)},
@@ -369,6 +390,7 @@ const A={
  salin:()=>salin(JSON.stringify(S),'Data disalin. Tempel di WhatsApp ke nomormu sendiri.'),
  unduh:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`cadangan-jualanq-${hari()}.json`;a.click()},
  pulih:()=>buka('Pulihkan data','<form id="fR" class="col"><p>Semua data sekarang akan diganti dengan isi cadangan.</p><label>Pilih file cadangan<input id="rF" type="file" accept=".json,application/json,text/plain"></label><label>Atau tempel data cadangan<textarea id="rT" rows="4"></textarea></label><p id="rS" class="habis" hidden></p><button class="b w">Pulihkan</button></form>'),
+ salinKode:()=>salin(kodeHP(),'Kode HP disalin'),
  reset:()=>{S=kosong();tab='jual';kat=cari='';simpan();render()},kamera};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
  if('yakin'in b.dataset&&!b.dataset.ok){const t=b.textContent;b.dataset.ok=1;b.textContent='Yakin? Ketuk lagi';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=t}},3500);return}
@@ -377,7 +399,8 @@ const salah=(i,t)=>{$(i).textContent=t;$(i).hidden=false};
 const FM={
  fT(f){const g=f.dataset.g,s=f.dataset.s;S.usaha=g;S.set=s;S.toko=$('toko').value.trim()||U[g].sets[s].tk.replace('Bu Sri','Saya').replace('Pak Joko','Saya');S.produk=contoh(g,s);S.paket=paketOf(g,s);S.contoh=true;tab='jual';kat=cari='';simpan();render()},
  fB(){const n=angka($('uang').value),t=tgt?sisaB(tgt):hitung(S.cart).total;if(n<t)return salah('kurang',n?`Uangnya kurang ${rp(t-n)}`:'Isi jumlah uangnya dulu');selesai('Tunai',n)},
- fPs(){const nama=$('psNama').value.trim();if(!nama)return;const dp=angka($('psDp').value),tot=hitung(S.cart).total;if(dp>tot)return salah('psS','DP lebih besar dari total belanja');
+ fL(){aktivasi($('lKode').value,false).then(ok=>{if(!ok)salah('lS','Kode ini tidak cocok untuk HP ini. Pastikan disalin lengkap, atau minta link baru ke penjual.')})},
+ fPs(){if(!bolehJual())return lembarLisensi();const nama=$('psNama').value.trim();if(!nama)return;const dp=angka($('psDp').value),tot=hitung(S.cart).total;if(dp>tot)return salah('psS','DP lebih besar dari total belanja');
   const t=buatTx({nama,hp:$('psHp').value.trim(),ambil:$('psTgl').value,catatan:$('psCat').value.trim()});if(!t)return;
   if(dp)t.bayar.push({ts:t.ts,n:dp,cara:$('psCara').value,terima:dp});simpan();render();lembarStruk(t,true)},
  fC(f){const c=S.cart.find(c=>c.lid===f.dataset.l);if(c){c.cat=$('cat').value.trim();const d=S.cart.find(x=>x!==c&&x.id===c.id&&(x.o??-1)===(c.o??-1)&&x.cat===c.cat&&!P(c.id).timbang);if(d){d.n+=c.n;S.cart=S.cart.filter(x=>x!==c)}}simpan();isiGrid();matchMedia('(min-width:900px)').matches?tutup():lembarPesanan()},
@@ -413,5 +436,9 @@ async function kamera(){buka('Scan barcode','<video id="vid" playsinline muted s
 addEventListener('storage',e=>{if(e.key===KEY){baca();render()}});
 let hariIni=hari();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hari()!==hariIni){hariIni=hari();if(!D.open)render()}});
 render();
+const hashAktif=()=>{const m=location.hash.match(/^#aktif=([A-Za-z0-9_-]+)/);if(m){history.replaceState(null,'',location.pathname+location.search);aktivasi(m[1],true)}};
+(async()=>{if(L.aktif&&await cek(L.aktif)){resmi=true;render()}hashAktif()})();
+addEventListener('hashchange',hashAktif);
+setInterval(()=>{if(!resmi&&!D.open&&tab==='jual'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))render()},6e4);
 }
 </script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
