@@ -84,11 +84,13 @@ label.cek{display:flex;gap:12px;align-items:center;font-weight:500;min-height:44
 #toast button{text-decoration:underline;padding:0 0 0 14px;font-weight:700}
 [hidden]{display:none!important}
 #cetak{display:none}
+#iab{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px}#iab>div{background:#fff;color:#1a1a1a;border-radius:22px;padding:22px 20px;max-width:420px;width:100%;display:grid;gap:12px;text-align:center}#iab ol{text-align:left;margin:0;padding-left:22px;font-size:15px;display:grid;gap:4px}#iab .merek svg{display:none}
 @media print{body>*{display:none!important}body>#cetak{display:block!important}body,html{background:#fff;height:auto}.struk{padding:0;font-size:12px}@page{margin:4mm}}
 </style>
 <main id="mulai" hidden></main>
 <div id="app" hidden><header id="kepala"><div class="row"><h2 id="nm" class="sp"></h2><span id="tgl"></span></div></header>
 <section id="isi"></section><nav id="nav" aria-label="Menu utama"></nav></div>
+<div id="iab" hidden role="dialog" aria-modal="true" aria-labelledby="iabJ"><div><div class="merek" style="justify-content:center">JualanQ</div><h2 id="iabJ">Buka di Chrome dulu, ya</h2><p id="iabK"></p><a id="iabBuka" class="b" style="text-decoration:none;display:grid;place-items:center">Buka di Chrome</a><button class="g" id="iabSalin" type="button">Salin link</button><ol id="iabCara"></ol><button id="iabTutup" type="button" style="font-size:14px;color:var(--soft);text-decoration:underline;min-height:36px">Lanjut di sini saja</button></div></div>
 <dialog id="dlg"></dialog><div id="toast" popover="manual" role="status"></div><div id="cetak"></div>
 <script>
 {
@@ -250,7 +252,7 @@ function render(){
  const y=$('isi').scrollTop;$('isi').innerHTML='<div>'+V[tab]()+'</div>';$('isi').scrollTop=y;
  if(tab==='jual')isiGrid()}
 function mulai(){
- const h=location.hash.slice(1);if(R[h])return namaToko(...R[h]);
+ let h=location.hash.slice(1);if(!R[h])h=new URLSearchParams(location.search).get('u')||'';if(R[h])return namaToko(...R[h]);
  document.documentElement.dataset.u='kue';
  $('mulai').innerHTML=`${MEREK}<div><h1>Kamu jualan apa?</h1><p class="s" style="font-size:17px">Pilih yang paling mirip dengan usahamu. Nama dan harga produk bisa diganti nanti.</p></div><div class="usaha">${Object.entries(U).map(([k,u])=>`<button data-a="pilih" data-v="${k}">${trio(u.hero)}<b>${u.nama}</b><span>${u.ket}</span></button>`).join('')}</div>`}
 function namaToko(g,s=U[g].def){document.documentElement.dataset.u=g;const sets=Object.entries(U[g].sets);
@@ -444,6 +446,16 @@ async function kamera(){buka('Scan barcode','<video id="vid" playsinline muted s
  catch{if($('vs'))$('vs').textContent='Kamera tidak bisa dibuka. Periksa izin kamera.'}}
 addEventListener('storage',e=>{if(e.key===KEY){baca();render()}});
 let hariIni=hari();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hari()!==hariIni){hariIni=hari();if(!D.open)render()}});
+/* penanda browser bawaan aplikasi (Facebook, Instagram, TikTok, dll) */
+{const ua=navigator.userAgent||'',app=/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(ua)?'Facebook':/Instagram/i.test(ua)?'Instagram':/musical_ly|BytedanceWebview|TikTok/i.test(ua)?'TikTok':/\bLine\//i.test(ua)?'LINE':/; wv\)/.test(ua)?'aplikasi lain':'';
+ let lewat=false;try{lewat=sessionStorage.getItem('jq-iab')==='1'}catch{}
+ if(app&&!lewat&&!framed){const and=/Android/i.test(ua),seg=location.hash.slice(1),bersih=location.origin+location.pathname+(R[seg]?'?u='+seg:''),
+  tutup=()=>{$('iab').hidden=true;try{sessionStorage.setItem('jq-iab','1')}catch{}};
+  $('iabK').textContent=`Kamu membuka JualanQ dari dalam ${app}. Di sini JualanQ tidak bisa dipasang ke layar HP, dan data yang kamu isi tidak ikut pindah ke ${and?'Chrome':'Safari'}.`;$('iabJ').textContent=`Buka di ${and?'Chrome':'Safari'} dulu, ya`;
+  if(and)$('iabBuka').href=`intent://${location.host}${location.pathname}${R[seg]?'?u='+seg:''}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(bersih)};end`;else $('iabBuka').hidden=true;
+  $('iabCara').innerHTML=and?'<li>Kalau tombol di atas tidak berhasil, ketuk tanda <b>titik tiga ⋮</b> di pojok kanan atas.</li><li>Pilih <b>Buka di Chrome</b> atau <b>Buka di browser</b>.</li>':'<li>Ketuk tanda <b>titik tiga •••</b> di pojok layar.</li><li>Pilih <b>Buka di Safari</b> atau <b>Buka di browser</b>.</li><li>Atau salin link, lalu tempel di Safari.</li>';
+  $('iabSalin').onclick=async()=>{try{await navigator.clipboard.writeText(bersih);$('iabSalin').textContent='Link tersalin, tempel di Chrome'}catch{$('iabSalin').textContent=bersih}};
+  $('iabTutup').onclick=tutup;$('iab').hidden=false}}
 render();
 const hashAktif=()=>{const m=location.hash.match(/^#aktif=([A-Za-z0-9_-]+)/);if(m){history.replaceState(null,'',location.pathname+location.search);aktivasi(m[1],true)}};
 (async()=>{if(L.aktif&&await cek(L.aktif)){resmi=true;render()}hashAktif()})();
