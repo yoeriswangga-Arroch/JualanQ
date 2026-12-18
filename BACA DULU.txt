@@ -1,0 +1,22 @@
+JUALANQ
+
+Isi folder ini adalah aplikasi web yang bisa dipasang di HP dan dipakai tanpa internet.
+
+CARA MEMASANG
+1. Unggah semua file di folder ini ke hosting yang memakai https (misalnya Firebase Hosting).
+2. Buka alamatnya di Chrome Android.
+3. Ketuk menu titik tiga, lalu "Tambahkan ke layar utama" atau "Instal aplikasi".
+
+LINK PER SEGMEN (untuk iklan)
+Tambahkan salah satu ini di belakang alamatmu:
+#donat  #roti  #kuekering      Kue & Roti
+#nasi  #bakso                   Warung Makan
+#minum                          Minuman
+#gorengan  #snack               Jajanan
+#kelontong                      Toko Kelontong
+#sayur                          Sayur & Buah
+Contoh: alamatmu/#donat langsung membuka versi penjual donat.
+
+PENTING
+Data tersimpan di HP pembeli, bukan di server. Ajari pembeli memakai menu Atur > Simpan ke file.
+Jangan ganti alamat situs setelah ada yang memakai, karena data terikat pada alamat itu.
