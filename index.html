@@ -507,4 +507,4 @@ const hashAktif=()=>{const m=location.hash.match(/^#aktif=([A-Za-z0-9_-]+)/);if(
 addEventListener('hashchange',hashAktif);
 setInterval(()=>{if(!resmi&&!D.open&&tab==='jual'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))render()},6e4);
 }
-</script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
+</script><script>if("serviceWorker"in navigator){const w=navigator.serviceWorker,ada=!!w.controller;let r=0;w.register("sw.js").then(g=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)g.update().catch(()=>{})}));w.addEventListener("controllerchange",()=>{if(ada&&!r&&!document.querySelector("dialog[open]")){r=1;location.reload()}})}</script></body></html>
